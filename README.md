@@ -10,10 +10,20 @@ Spieldaten aus den Dateien des Originals.
 
 ## Starten
 
-Benötigt Python 3 mit tkinter, sonst nichts. Zuerst die Spieldateien nach `original/`
-kopieren und einmalig die Wortlisten aus der `laas.exe` schneiden:
+Benötigt Python 3 mit tkinter, sonst nichts. Zuerst diese Dateien aus dem DOS-Original in
+den Ordner `original/` kopieren:
 
-    python -m laas.extract original/laas.exe
+    original/
+        items
+        restore
+        story
+        world
+        LAASPIC/p1 bis p22     (Bilder der Orte)
+        titel.vga              (Titelbild, kann fehlen)
+        attic.dat              (ATTIC-Logo, kann fehlen)
+
+Die `laas.exe` wird nicht gebraucht. Dann starten:
+
     python -m laas
 
 Mit `--ordner` und `--spielstaende` lassen sich andere Ordner wählen.
@@ -42,5 +52,5 @@ Durchspielen bis zum Ende wurde nicht geprüft.
 ## Rechtliches
 
 Dieses Projekt steht unter keiner Lizenz. Alle Rechte am Originalspiel liegen bei seinen
-Rechteinhabern. `laas/data.py` enthält Texte, Namen und Werte aus dem Programm des
+Rechteinhabern. `laas/data.py` und `laas/vocabulary.py` enthalten Texte, Namen, Werte und Wörter aus dem Programm des
 Originals.

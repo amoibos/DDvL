@@ -1,13 +1,14 @@
 """Reads the files of the original game into `model.GameData`.
 
 This is the only place that knows the file formats. `load` needs the files `items`, `story`,
-`world`, `restore` and `MUSIK.BIN`; some names and lists are in `data.py`.
+`world` and `restore`; some names and lists are in `data.py`, the words in `vocabulary.py`.
 """
 import struct
 from pathlib import Path
 
 from . import data, model
 from .unpack import unpack
+from .vocabulary import DICTIONARY
 
 # restore: the start of a game, laid out like a saved game of the original
 ROOMS, WAYS, PERSON_SIZE, PERSONS, THING_SIZE, THINGS = 109, 8, 32, 39, 48, 250
@@ -36,22 +37,6 @@ TABLE_COUNT = 13
  SEATS, BEDS, PICTURES) = range(TABLE_COUNT)
 # the description tables do not say which text belongs to an entry: they follow each other
 FIRST_SCENERY_TEXT, FIRST_DESCRIPTION_TEXT = 1607, 1639
-
-# MUSIK.BIN begins with pointers to the word lists of the dictionary
-DICTIONARY_BASE = 0x064C        # what the pointers count from
-DICTIONARY_LISTS = {            # first letter -> (following letters, pointer number, letters skipped)
-    "a": [("", 0, 1)], "b": [("r", 3, 2), ("e", 2, 2), ("", 1, 1)], "c": [("", 4, 1)],
-    "d": [("u", 7, 2), ("e", 6, 2), ("", 5, 1)], "e": [("r", 9, 2), ("", 8, 1)], "f": [("", 10, 1)],
-    "g": [("r", 12, 2), ("", 11, 1)], "h": [("e", 15, 2), ("a", 14, 2), ("", 13, 1)], "i": [("", 16, 1)],
-    "j": [("", 17, 1)], "k": [("", 18, 1)], "l": [("a", 20, 2), ("", 19, 1)], "m": [("", 21, 1)],
-    "n": [("", 22, 1)], "o": [("", 23, 1)], "p": [("", 24, 1)], "q": [("", 25, 2)],
-    "r": [("e", 27, 2), ("", 26, 1)], "s": [("e", 29, 2), ("a", 29, 2), ("t", 30, 2), ("c", 31, 3), ("", 28, 1)],
-    "t": [("ür", 33, 3), ("", 32, 1)], "u": [("n", 35, 2), ("", 34, 1)], "v": [("er", 37, 3), ("", 36, 1)],
-    "w": [("", 38, 1)], "x": [("", 39, 1)], "y": [("", 40, 1)],
-    "z": [("er", 42, 3), ("aub", 43, 6), ("", 41, 1)],
-    "ä": [("", 46, 1)], "ö": [("", 45, 1)], "ü": [("", 44, 1)],
-}
-
 
 def words(block, at, count):
     return struct.unpack_from(f"<{count}H", block, at)
@@ -206,25 +191,6 @@ def read_start(restore):
         **values)
 
 
-def read_dictionary(folder):
-    block = (folder / "MUSIK.BIN").read_bytes()
-
-    def meanings(pointer_number):
-        at = words(block, 4 * pointer_number, 1)[0] - DICTIONARY_BASE
-        found = []
-        while True:
-            key = int.from_bytes(block[at:at + 2], "big")
-            if not key:
-                return tuple(found)
-            value = int.from_bytes(block[at + 2:at + 4], "big")
-            found.append(model.Meaning(key, value >> 12, value & 0xFFF))
-            at += 4
-
-    return {letter: [model.WordList(letter + following, skip, meanings(pointer))
-                     for following, pointer, skip in lists]
-            for letter, lists in DICTIONARY_LISTS.items()}
-
-
 def load(folder):
     folder = Path(folder)
     restore = (folder / "restore").read_bytes()
@@ -250,5 +216,5 @@ def load(folder):
         not_for_sitting=noun_set(tables[SEATS]),
         sittable=noun_set(tables[BEDS]),
         summons_rooms=tuple(signed_list(tables[SUMMONS])),
-        dictionary=read_dictionary(folder),
+        dictionary=DICTIONARY,
         start=read_start(restore))
