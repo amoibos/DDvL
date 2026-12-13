@@ -491,9 +491,7 @@ def push(game):
 def throw(game):
     """"wirf": throwing something away or at somebody."""
     sentence, state = game.sentence, game.state
-    noun = sentence.noun
-    if not noun:
-        return game.tell(texts.WHAT)
+    noun = sentence.noun               # not asked for: without one the original takes word 0, the key
     if game.person_meant(noun) is not None:
         return throw_at(game, game.person_meant(noun))
     if noun == Noun.ALLES:

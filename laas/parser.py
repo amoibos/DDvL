@@ -14,6 +14,9 @@ NO_LETTERS = 0x1111             # entry for a word that ends right after its pre
 LETTER_CODES = {"o": 0x31, "ö": 0x1B, "ä": 0x1D, "ü": 0x1C, "ß": 0x1F}
 CONJUNCTIONS = ("und", "dann")  # like a comma, but not at the very start of a line
 MAX_NUMBER = 0xFFFF
+INPUT_SIZE = 256                # characters the input line holds
+END = "\0"
+MARKS = (",", "?")
 AFTER_BLANK_CONJUNCTION = re.compile(r'(?<= )(?:%s)(?![^\s,?."])' % "|".join(CONJUNCTIONS))
 TOKENS = re.compile(r'[,?]|[^\s,?."]+')
 
@@ -142,6 +145,46 @@ def add_word(sentence, kind, value):
     sentence.word_count = position + 1
 
 
+class InputLine:
+    """The typed line as the original keeps it. Taking a word moves the rest to the front and leaves
+    the old characters behind, so a shorter line typed later can run into them: after "nord, ost"
+    a "west" goes east again. The original does this and the port does the same.
+    """
+
+    def __init__(self):
+        self.chars = [END] * INPUT_SIZE
+
+    def write(self, text):
+        text = text[:INPUT_SIZE - 1]
+        self.chars[:len(text) + 1] = [*text, END]
+
+    @property
+    def has_words(self):
+        return any(char not in (" ", *MARKS) for char in self.chars[:self.chars.index(END)])
+
+    def clear(self):
+        self.chars[0] = END
+
+    def take_word(self):
+        """(the next word, the comma or question mark after it or "")."""
+        end = next(at for at, char in enumerate(self.chars) if char in (" ", END))
+        word, mark = "".join(self.chars[:end]), ""
+        if end + 1 < INPUT_SIZE and self.chars[end + 1] in MARKS:
+            mark = self.chars[end + 1]
+            end += 2
+        self.drop_front(end)
+        return word, mark
+
+    def drop_front(self, last_dropped):
+        """Moves what follows `last_dropped` to the front; a second end mark goes behind it."""
+        source, target = min(last_dropped, INPUT_SIZE - 1), 0
+        while self.chars[source] != END and source + 1 < INPUT_SIZE:
+            source += 1
+            self.chars[target] = self.chars[source]
+            target += 1
+        self.chars[target] = END
+
+
 class Parser:
     """Keeps the typed line, the current sentence and the one before it."""
 
@@ -149,20 +192,21 @@ class Parser:
         self.dictionary = dictionary
         self.sentence = Sentence()
         self.previous = Sentence()
-        self.tokens = []
+        self.input = InputLine()
         self.number = 0
 
     def enter(self, line):
-        self.tokens, self.number = split_line(line)
+        tokens, self.number = split_line(line)
+        self.input.write(" ".join(tokens))
 
     @property
     def pending(self):
         """Is there a command left of the typed line?"""
-        return any(token not in (",", "?") for token in self.tokens)
+        return self.input.has_words
 
     def drop_pending(self):
         """Forgets the commands left of the typed line."""
-        self.tokens = []
+        self.input.clear()
 
     def understand(self, token, room):
         """Adds one word to the sentence. Was it the first entry of its list?"""
@@ -174,8 +218,13 @@ class Parser:
 
     def add_answer(self, line, room):
         """Adds the words of an answer to the current sentence, which keeps what it already has."""
-        for token in split_line(line)[0]:
-            if token not in (",", "?"):
+        tokens = split_line(line)[0]
+        if not self.pending:        # an answer passes through the input line as a command does
+            self.input.write(" ".join(tokens))
+            while self.pending:
+                self.input.take_word()
+        for token in tokens:
+            if token not in MARKS:
                 self.understand(token, room)
         self.sentence.unknown_word = False
 
@@ -183,14 +232,12 @@ class Parser:
         self.previous = self.sentence
         self.sentence = sentence = Sentence(noun3=self.previous.noun3, number=self.number)
         self.number = 0
-        if self.tokens == ["q"]:
-            self.tokens = ["qu"]
-        while self.tokens:
-            token = self.tokens.pop(0)
-            if token in (",", "?"):
-                continue
-            sentence.unknown_word = not self.understand(token, room) or sentence.unknown_word
-            if self.tokens[:1] == [","]:
-                del self.tokens[0]
+        while self.input.chars[0] != END:
+            word, mark = self.input.take_word()
+            if word == "q" and not self.pending:
+                word = "qu"
+            if word and word not in MARKS:
+                sentence.unknown_word = not self.understand(word, room) or sentence.unknown_word
+            if mark == "," and word not in MARKS:
                 break
         return sentence

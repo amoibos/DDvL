@@ -179,9 +179,7 @@ def wear(party, noun):
 def put_on(game):
     """"ziehe an"."""
     state, party = game.state, game.state.party
-    noun = game.sentence.noun
-    if not noun:
-        return game.tell(texts.WHAT)
+    noun = game.sentence.noun          # not asked for: without one the original takes word 0, the key
     if game.person_meant(noun) is not None:
         return game.tell(texts.VERY_FUNNY)
     number, thing, now = thing_of(game, noun)
@@ -218,8 +216,7 @@ def take_off(game):
         return game.tell(texts.NO_UNDRESSING_OTHERS)
     if not noun and sentence.particle == Particle.SICH:
         noun = worn(party)
-    if not noun:
-        return game.tell(texts.WHAT)
+    # otherwise a missing noun is word 0 of the original, the key
     if noun == Noun.KLEIDER:
         return game.tell(texts.NOT_AN_EXHIBITIONIST)
     number, thing, _ = thing_of(game, noun)

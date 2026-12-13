@@ -67,13 +67,10 @@ def price_of(game, noun, column):
 
 
 def refuses_goods(game, what):
-    """Nothing or a person cannot be traded; said if so."""
-    if not what:
-        game.tell(texts.WHAT)
-    elif game.person_meant(what) is not None:
-        game.tell(texts.SLAVE_TRADE_FORBIDDEN)
-    else:
+    """A person cannot be traded; said if so. No goods named means word 0 of the original, the key."""
+    if game.person_meant(what) is None:
         return False
+    game.tell(texts.SLAVE_TRADE_FORBIDDEN)
     return True
 
 

@@ -30,21 +30,22 @@ Mit `--ordner` und `--spielstaende` lassen sich andere Ordner wählen.
 
 ## Bedienung
 
-Im Fenster steht oben das Bild zum Ort, darunter der Text. `F1` bis `F10` geben Befehle,
+Im Fenster steht der Text; `Entf` zeigt das Bild zum Ort, bis die nächste Taste kommt. `F1` bis `F10` geben Befehle,
 mit Umschalttaste tippen sie den belegten Text, `Einfg` wechselt die Figur, `Esc` löscht
-die Zeile. `save` speichert, `load` lädt, `quit` beendet. Spielstände landen als lesbares
+die Zeile, `Tab` holt die vorige Eingabe zurück. Ist eine Seite Text voll, geht es bei „(Taste)“ mit einer Taste weiter.
+`save` speichert, `load` lädt, `quit` beendet. Spielstände landen als lesbares
 JSON in `saves`; die Originaldateien bleiben unverändert.
 
 ## Unterschiede zum Original
 
 Verglichen wurde mit dem DOS-Programm in einem Emulator. Bewusst oder bekannt anders:
 
-- Das Bild zum Ort ist immer zu sehen, im Original erst auf `Entf` oder „bild“.
 - DOS-Spielstände lassen sich nicht laden.
-- Keine Seitenpause bei langen Texten, kein Drucker, kein Piepton.
-- `Tab` holt die vorige Eingabezeile nicht zurück.
-- Einige Fehler des Originals sind nicht nachgebildet, etwa beim Wort „Troll“ oder nach
-  zwei Befehlen in einer Zeile.
+- Kein Drucker, kein Piepton.
+- Einige Fehler des Originals sind nicht nachgebildet, etwa wenn lange Texte dort Daten
+  überschreiben.
+- Andere Fehler des Originals verhalten sich wie dort, etwa nach zwei Befehlen in einer
+  Zeile: Ein kürzerer Befehl danach kann den zweiten noch einmal ausführen.
 
 Gleiches Verhalten ist nur für die geprüften Spielverläufe belegt. Ein vollständiges
 Durchspielen bis zum Ende wurde nicht geprüft.

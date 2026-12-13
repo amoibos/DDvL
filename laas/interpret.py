@@ -225,13 +225,12 @@ def find_troll_and_merchant(game, sentence):
     """"Troll" and "Händler" mean whoever is here."""
     s = sentence
     if s.noun == Noun.TROLL or s.noun2 == Noun.TROLL:
-        troll = TROLLS.get(game.state.room)
-        if not troll and s.verb not in (Verb.GRUESSEN, Verb.FRAGEN):
-            return answer(game, texts.NO_TROLL_HERE)
+        # the original forgets to clear "found": in a place without a troll it is the bridge troll
+        troll = TROLLS.get(game.state.room, Noun.BRUECKENTROLL)
         if s.noun == Noun.TROLL:
-            s.noun = troll or Noun.BRUECKENTROLL
+            s.noun = troll
         else:
-            s.noun2 = troll or Noun.BRUECKENTROLL
+            s.noun2 = troll
     if Noun.HAENDLER in (s.noun, s.noun2):
         here = [noun for person, noun in MERCHANTS if game.person_is_here(person)]
         if not here:
