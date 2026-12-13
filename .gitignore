@@ -1,0 +1,6 @@
+# the files of the original game are protected by copyright and never belong in the repository
+original/*
+!original/LIESMICH.md
+
+saves/
+__pycache__/
